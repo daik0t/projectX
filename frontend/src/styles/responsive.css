@@ -43,6 +43,11 @@
         gap: 6px;
     }
 
+    .sidebar-tags .video-tag {
+        width: auto;
+        margin-left: 0;
+    }
+
     .tags-list br {
         display: none;
     }
