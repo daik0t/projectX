@@ -48,10 +48,11 @@ function json(route, data, status = 200) {
     });
 }
 
-export async function mockApi(page, { auth = true } = {}) {
+export async function mockApi(page, { auth = true, contextRoute = false } = {}) {
     let videos = [...initialVideos];
+    const routeTarget = contextRoute ? page.context() : page;
 
-    await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+    await routeTarget.route((url) => url.pathname.startsWith('/api/'), async (route) => {
         const request = route.request();
         const url = new URL(request.url());
         const method = request.method();
@@ -114,7 +115,7 @@ export async function mockApi(page, { auth = true } = {}) {
         return route.fulfill({ status: 404, body: 'not found' });
     });
 
-    await page.route(/youtube\.com\/oembed/, (route) => route.fulfill({
+    await routeTarget.route(/youtube\.com\/oembed/, (route) => route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
