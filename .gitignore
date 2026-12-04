@@ -4,3 +4,5 @@ req.sql
 req.http
 AUDIT.md
 BACKEND_PLAN.md
+.env
+.env.docker
