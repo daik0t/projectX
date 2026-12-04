@@ -13,7 +13,7 @@ public class Tags {
     private Long id;
 
     @JoinColumn (name = "user_id", nullable = true)
-    @ManyToOne(fetch = FetchType.LAZY) 
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE) 
     private User user;
 
     @Column (name = "name", nullable = false, length = 30)

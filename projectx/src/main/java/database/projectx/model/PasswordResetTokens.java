@@ -2,6 +2,7 @@ package database.projectx.model;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -22,7 +23,7 @@ public class PasswordResetTokens {
     private Long id;
 
     @JoinColumn(name = "user_id", nullable = false)
-    @ManyToOne(fetch = FetchType.LAZY) 
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE) 
     private User user;
 
     @Column (name = "token_hash", nullable = false, unique = true, length = 64)

@@ -13,7 +13,7 @@ public class UserEmails {
     private Long id;
 
     @JoinColumn (name = "user_id", nullable = false)
-    @OneToOne 
+    @OneToOne (cascade = CascadeType.REMOVE)
     private User user;
 
     @Column (name = "email", unique = true, nullable = true, length = 255)
