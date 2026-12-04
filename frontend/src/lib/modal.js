@@ -16,12 +16,19 @@ function setVisible(windowEl, overlay, visible) {
     windowEl.setAttribute('aria-hidden', String(!visible));
 }
 
-export function openModal(windowEl, overlay = null, { onClose } = {}) {
+export function openModal(windowEl, overlay = null, { onClose, returnFocus = null } = {}) {
     if (!windowEl) return;
     if (active?.windowEl === windowEl) return;
     if (active) closeModal(active.windowEl);
 
-    const previousFocus = document.activeElement;
+    // WebKit не фокусирует кнопку после клика мышью, поэтому
+    // явный trigger важнее document.activeElement (body).
+    const activeElement = document.activeElement;
+    const previousFocus = activeElement
+        && activeElement !== document.body
+        && activeElement !== document.documentElement
+        ? activeElement
+        : (returnFocus ?? activeElement);
 
     if (!windowEl.hasAttribute('tabindex')) windowEl.setAttribute('tabindex', '-1');
     windowEl.setAttribute('role', 'dialog');

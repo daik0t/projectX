@@ -30,6 +30,7 @@ export function initBtnWindow(btnOpenId, windowId, overlayId, btnCloseId, root =
         trigger.setAttribute('aria-expanded', 'true');
         openModal(windowEl, overlay, {
             onClose: () => openBtns.forEach((btn) => btn.setAttribute('aria-expanded', 'false')),
+            returnFocus: trigger,
         });
     }, { signal: pageSignal() });
 

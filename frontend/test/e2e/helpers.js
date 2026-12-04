@@ -79,6 +79,16 @@ export async function mockApi(page, { auth = true } = {}) {
         if (url.pathname === '/api/auth/register' && method === 'POST') {
             return json(route, { message: 'Зарегистрировано' }, 201);
         }
+        if (url.pathname === '/api/auth/forgot-password' && method === 'POST') {
+            return json(route, { message: 'Инструкции отправлены' });
+        }
+        if (url.pathname === '/api/auth/reset-password' && method === 'POST') {
+            return json(route, { message: 'Пароль изменён' });
+        }
+        if (url.pathname === '/api/tags' && method === 'POST') {
+            const body = request.postDataJSON();
+            return json(route, { id: 4, name: body.name }, 201);
+        }
         if (url.pathname.startsWith('/api/videos/') && url.pathname.endsWith('/tags') && method === 'PUT') {
             const id = Number(url.pathname.split('/')[3]);
             const body = request.postDataJSON();
