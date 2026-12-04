@@ -146,4 +146,51 @@ test.describe('main page states and errors', () => {
         await expect(page.locator('.video-card')).toHaveCount(3);
         await expect(page.getByText('Без названия')).toBeVisible();
     });
+
+    test('добавляет видео через провайдера из официального oEmbed-реестра', async ({ page }) => {
+        await mockApi(page);
+        await page.route(/coub\.com\/api\/oembed/, (route) => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                type: 'video',
+                title: 'Crocodile Tears',
+                author_name: 'Denis Kryukov',
+                provider_name: 'Coub',
+            }),
+        }));
+        await page.goto('/');
+        await waitForMain(page);
+
+        await page.locator('#btn-add').click();
+        await page.locator('#input-link').fill('https://coub.com/view/kgq9gae');
+        await page.locator('#add-window #btn-apply').click();
+
+        await expect(page.locator('#add-window')).not.toHaveClass(/show/);
+        await expect(page.locator('.video-card')).toHaveCount(3);
+        await expect(page.getByText('Crocodile Tears')).toBeVisible();
+    });
+
+    test('не добавляет аудио-сервис из реестра', async ({ page }) => {
+        await mockApi(page);
+        await page.route(/soundcloud\.com\/oembed/, (route) => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                type: 'rich',
+                title: 'SoundCloud трек',
+                provider_name: 'SoundCloud',
+            }),
+        }));
+        await page.goto('/');
+        await waitForMain(page);
+
+        await page.locator('#btn-add').click();
+        await page.locator('#input-link').fill('https://soundcloud.com/artist/track');
+        await page.locator('#add-window #btn-apply').click();
+
+        await expect(page.getByText('Можно добавлять только видео.')).toBeVisible();
+        await expect(page.locator('.video-card')).toHaveCount(2);
+        await expect(page.locator('#add-window')).toHaveClass(/show/);
+    });
 });

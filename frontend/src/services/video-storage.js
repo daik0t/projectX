@@ -1,5 +1,6 @@
 import { getCurrentUserId } from "./session";
 import { OEMBED_PROXY_URL } from "../lib/config";
+import { findOEmbedProvider } from "../lib/oembed-registry";
 
 const STORAGE_KEY = "yt_metadata";
 const METADATA_FAILURE_TTL_MS = 10 * 60 * 1000;
@@ -234,9 +235,16 @@ export async function fetchVideoMetadata(rawUrl) {
     }
 
     const build = OEMBED_PROVIDERS[parsed.platform];
-    const endpoint = OEMBED_PROXY_URL
-        ? buildProxyUrl(parsed)
-        : (build ? build(parsed) : null);
+    let endpoint = null;
+
+    if (OEMBED_PROXY_URL) {
+        endpoint = buildProxyUrl(parsed);
+    } else if (build) {
+        endpoint = build(parsed);
+    } else {
+        const provider = await findOEmbedProvider(rawUrl);
+        endpoint = provider?.endpoint ?? null;
+    }
 
     if (!endpoint) {
         return { meta: null, parsed, reason: "unsupported" };
@@ -248,6 +256,14 @@ export async function fetchVideoMetadata(rawUrl) {
             return { meta: null, parsed, reason: `HTTP ${res.status}` };
         }
         const meta = await res.json();
+        const type = String(meta?.type ?? "").toLowerCase();
+
+        // Реестр oEmbed не хранит тип провайдера, поэтому видео
+        // определяем по type в самом ответе. Аудио/фото/rich не подходят.
+        if (type && type !== "video") {
+            return { meta: null, parsed, reason: `not-video:${type}` };
+        }
+
         return { meta, parsed };
     } catch (err) {
         return {

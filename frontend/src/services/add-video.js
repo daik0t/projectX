@@ -1,14 +1,32 @@
 import { createVideo } from "../api/video";
 import { getContainer } from "./dom";
 import { fetchVideoMetadata, parseVideoUrl, saveMetadata } from "./video-storage";
+import { findOEmbedProvider } from "../lib/oembed-registry";
 import { showToast } from "../lib/ui";
 import { closeModal } from "../lib/modal";
 import { updateVideoCard } from "../components/videoCard";
 import { collectSelectedTags } from "../lib/tags";
 
-async function hydrateMetadata(video, url, tags, root = document) {
+const BUILT_IN_VIDEO_PROVIDERS = new Set(["youtube", "vimeo", "tiktok"]);
+
+async function preflightProvider(url) {
+    const parsed = parseVideoUrl(url);
+    if (!parsed || BUILT_IN_VIDEO_PROVIDERS.has(parsed.platform)) return null;
+
+    const provider = await findOEmbedProvider(url);
+    if (!provider) return null;
+
+    const result = await fetchVideoMetadata(url);
+    if (result.reason?.startsWith("not-video")) {
+        return { rejected: true };
+    }
+
+    return result.meta ? { meta: result.meta } : null;
+}
+
+async function hydrateMetadata(video, url, tags, root = document, prefetchedMeta = null) {
     try {
-        const { meta } = await fetchVideoMetadata(url);
+        const meta = prefetchedMeta ?? (await fetchVideoMetadata(url)).meta;
         if (meta) {
             saveMetadata(video.id, meta, url, tags);
 
@@ -42,6 +60,7 @@ export function setupAddVideo({ onSuccess, root = document } = {}) {
         const url = form.querySelector("#input-link").value.trim();
 
         if (!url) return;
+        if (submitBtn.disabled) return;
 
         if (!parseVideoUrl(url)) {
             showToast("Не удалось распознать ссылку. Проверьте URL.", "error");
@@ -55,7 +74,16 @@ export function setupAddVideo({ onSuccess, root = document } = {}) {
         submitBtn.disabled = true;
 
         let created;
+        let prefetchedMeta = null;
+
         try {
+            const preflight = await preflightProvider(url);
+            if (preflight?.rejected) {
+                showToast("Можно добавлять только видео.", "error");
+                return;
+            }
+            prefetchedMeta = preflight?.meta ?? null;
+
             created = await createVideo({
                 url,
                 tagIds: selectedTags.map((tag) => tag.id),
@@ -77,7 +105,7 @@ export function setupAddVideo({ onSuccess, root = document } = {}) {
         if (addWindow) closeModal(addWindow);
 
         // Метаданные догружаем в фоне: окно уже закрыто, список обновляется отдельно.
-        void hydrateMetadata(created, url, selectedTags, root);
+        void hydrateMetadata(created, url, selectedTags, root, prefetchedMeta);
 
         try {
             await onSuccess?.();

@@ -27,5 +27,8 @@
     "playwright-lighthouse": "^4.0.0",
     "vite": "^8.3.5",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "oembed-providers": "^1.0.20260604"
   }
 }
