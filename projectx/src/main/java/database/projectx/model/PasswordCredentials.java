@@ -13,7 +13,7 @@ public class PasswordCredentials {
     private Long id;
 
     @JoinColumn(name = "user_id", nullable = false)
-    @OneToOne (cascade = CascadeType.REMOVE)
+    @OneToOne //(cascade = CascadeType.REMOVE)
     private User user;
 
     @Column(name = "password_hash", nullable = false, length = 255)
