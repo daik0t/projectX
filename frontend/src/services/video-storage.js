@@ -1,6 +1,7 @@
 import { getCurrentUserId } from "./session";
-import { OEMBED_PROXY_URL } from "../lib/config";
 import { findOEmbedProvider } from "../lib/oembed-registry";
+import { buildProxiedEndpoint } from "../providers/proxy";
+import { findProviderAdapter, getProviderAdapter } from "../providers";
 
 const STORAGE_KEY = "yt_metadata";
 const METADATA_FAILURE_TTL_MS = 10 * 60 * 1000;
@@ -169,36 +170,9 @@ export function parseVideoUrl(rawUrl) {
         return null;
     }
 
-    const host = u.hostname.replace(/^www\./, "");
-    const YT_HOSTS = new Set([
-        "youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com",
-    ]);
-    const YT_ID_RE = /^[\w-]{11}$/;
+    const providerMatch = findProviderAdapter(u);
+    if (providerMatch) return providerMatch.parsed;
 
-    if (YT_HOSTS.has(host)) {
-        let id = null;
-        if (u.pathname === "/watch") id = u.searchParams.get("v");
-        else {
-            const m = u.pathname.match(/^\/(?:shorts|embed|v|live)\/([\w-]{11})/);
-            if (m) id = m[1];
-        }
-        if (id && YT_ID_RE.test(id)) {
-            return { platform: "youtube", id, canonical: `https://www.youtube.com/watch?v=${id}` };
-        }
-    }
-    if (host === "youtu.be") {
-        const id = u.pathname.split("/")[1];
-        if (YT_ID_RE.test(id)) {
-            return { platform: "youtube", id, canonical: `https://www.youtube.com/watch?v=${id}` };
-        }
-    }
-    if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
-        const m = u.pathname.match(/\/(\d+)/);
-        if (m) return { platform: "vimeo", id: m[1], canonical: `https://vimeo.com/${m[1]}` };
-    }
-    if (/(^|\.)tiktok\.com$/.test(host) && /\/video\/\d+/.test(u.pathname)) {
-        return { platform: "tiktok", id: u.pathname, canonical: u.toString() };
-    }
     return { platform: "unknown", id: null, canonical: u.toString() };
 }
 
@@ -213,20 +187,6 @@ async function fetchWithTimeout(url, { timeoutMs = 8000 } = {}) {
     }
 }
 
-const OEMBED_PROVIDERS = {
-    youtube: (p) =>
-        `https://www.youtube.com/oembed?url=${encodeURIComponent(p.canonical)}&format=json`,
-    vimeo: (p) =>
-        `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(p.canonical)}`,
-    tiktok: (p) =>
-        `https://www.tiktok.com/oembed?url=${encodeURIComponent(p.canonical)}`,
-};
-
-function buildProxyUrl(parsed) {
-    if (!OEMBED_PROXY_URL) return null;
-    const params = new URLSearchParams({ url: parsed.canonical });
-    return `${OEMBED_PROXY_URL}?${params.toString()}`;
-}
 
 export async function fetchVideoMetadata(rawUrl) {
     const parsed = parseVideoUrl(rawUrl);
@@ -234,16 +194,23 @@ export async function fetchVideoMetadata(rawUrl) {
         throw new Error("Не удалось распознать ссылку. Проверьте URL.");
     }
 
-    const build = OEMBED_PROVIDERS[parsed.platform];
+    const adapter = getProviderAdapter(parsed.platform);
     let endpoint = null;
 
-    if (OEMBED_PROXY_URL) {
-        endpoint = buildProxyUrl(parsed);
-    } else if (build) {
-        endpoint = build(parsed);
+    if (adapter) {
+        endpoint = adapter.buildEndpoint(parsed);
+        if (!endpoint) {
+            const fallback = adapter.fallbackMeta?.(parsed) ?? null;
+            return fallback
+                ? { meta: fallback, parsed }
+                : { meta: null, parsed, reason: "unsupported" };
+        }
     } else {
-        const provider = await findOEmbedProvider(rawUrl);
-        endpoint = provider?.endpoint ?? null;
+        endpoint = buildProxiedEndpoint(parsed.canonical);
+        if (!endpoint) {
+            const provider = await findOEmbedProvider(rawUrl);
+            endpoint = provider?.endpoint ?? null;
+        }
     }
 
     if (!endpoint) {
@@ -253,7 +220,10 @@ export async function fetchVideoMetadata(rawUrl) {
     try {
         const res = await fetchWithTimeout(endpoint);
         if (!res.ok) {
-            return { meta: null, parsed, reason: `HTTP ${res.status}` };
+            const fallback = adapter?.fallbackMeta?.(parsed) ?? null;
+            return fallback
+                ? { meta: fallback, parsed, reason: `HTTP ${res.status}` }
+                : { meta: null, parsed, reason: `HTTP ${res.status}` };
         }
         const meta = await res.json();
         const type = String(meta?.type ?? "").toLowerCase();
@@ -266,11 +236,11 @@ export async function fetchVideoMetadata(rawUrl) {
 
         return { meta, parsed };
     } catch (err) {
-        return {
-            meta: null,
-            parsed,
-            reason: err?.name === "AbortError" ? "timeout" : String(err?.message ?? err),
-        };
+        const fallback = adapter?.fallbackMeta?.(parsed) ?? null;
+        const reason = err?.name === "AbortError" ? "timeout" : String(err?.message ?? err);
+        return fallback
+            ? { meta: fallback, parsed, reason }
+            : { meta: null, parsed, reason };
     }
 }
 

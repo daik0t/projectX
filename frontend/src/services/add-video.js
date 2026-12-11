@@ -2,12 +2,15 @@ import { createVideo } from "../api/video";
 import { getContainer } from "./dom";
 import { fetchVideoMetadata, parseVideoUrl, saveMetadata } from "./video-storage";
 import { findOEmbedProvider } from "../lib/oembed-registry";
+import { providerAdapters } from "../providers";
 import { showToast } from "../lib/ui";
 import { closeModal } from "../lib/modal";
 import { updateVideoCard } from "../components/videoCard";
 import { collectSelectedTags } from "../lib/tags";
 
-const BUILT_IN_VIDEO_PROVIDERS = new Set(["youtube", "vimeo", "tiktok"]);
+const BUILT_IN_VIDEO_PROVIDERS = new Set(
+    providerAdapters.map((adapter) => adapter.platform)
+);
 
 async function preflightProvider(url) {
     const parsed = parseVideoUrl(url);
