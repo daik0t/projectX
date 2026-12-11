@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import lombok.Data;
 
 @Entity 
-@Table(name = "verfication_tokens")
+@Table(name = "verification_tokens")
 @Data 
 public class VerificationToken {
     
