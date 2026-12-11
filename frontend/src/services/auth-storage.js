@@ -2,35 +2,28 @@ import {
     getSession,
     saveSession,
     clearSession,
-    getJwtExpiresAt,
 } from "./session";
 import { me } from "../api/auth";
 
+const DEFAULT_SESSION_SECONDS = 86400;
 
-export async function saveAuth({ accessToken, tokenType, expiresIn, expiresAt, user } = {}) {
-    if (!accessToken) {
-        throw new Error("Сервер не вернул токен");
-    }
+export async function saveAuth({ expiresIn, expiresAt, user } = {}) {
+    let currentUser = user;
 
-    const jwtExpiresAt = getJwtExpiresAt(accessToken);
-
-    saveSession({
-        accessToken,
-        tokenType,
-        expiresIn,
-        expiresAt: expiresAt ?? jwtExpiresAt,
-        user,
-    });
-
-    if (!user) {
+    if (!currentUser) {
         try {
-            const userData = await me();
-            saveSession({ user: userData });
+            currentUser = await me();
         } catch (err) {
             clearSession();
             throw err;
         }
     }
+
+    saveSession({
+        expiresIn: expiresIn ?? DEFAULT_SESSION_SECONDS,
+        expiresAt,
+        user: currentUser,
+    });
 }
 
 export function getAuth() {

@@ -13,7 +13,6 @@ describe('router guards', () => {
         expect(window.location.pathname).toBe('/login');
         expect(await screen.findByText('Авторизация')).not.toBeNull();
 
-        localStorage.setItem('accessToken', 'expired-token');
         localStorage.setItem('user', JSON.stringify(testUser));
         localStorage.setItem('tokenExpiresAt', String(Date.now() - 60_000));
         history.replaceState({}, '', '/settings');
@@ -23,19 +22,19 @@ describe('router guards', () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe('/login');
         });
-        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('user')).toBeNull();
         expect(await screen.findByText('Авторизация')).not.toBeNull();
     });
 
     it('обрабатывает успешный OAuth callback', async () => {
-        history.replaceState({}, '', '/oauth/callback?token=oauth-token');
+        history.replaceState({}, '', '/oauth/callback');
 
         await router();
 
         await waitFor(() => {
             expect(window.location.pathname).toBe('/');
         });
-        expect(localStorage.getItem('accessToken')).toBe('oauth-token');
+        expect(localStorage.getItem('accessToken')).toBeNull();
         expect(JSON.parse(localStorage.getItem('user'))).toMatchObject({ id: testUser.id });
         expect(await screen.findByText(/Tester/)).not.toBeNull();
     });

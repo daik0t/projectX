@@ -2,9 +2,31 @@ import './styles/index.css';
 import { AUTH_EVENT } from './api/api';
 import { resetFilter } from './services/filter';
 import { navigate } from './lib/navigation';
+import { getSession, saveSession } from './services/session';
+import { me } from './api/auth';
 import { router } from './routers.js';
 
 let authRedirecting = false;
+
+const PUBLIC_START_ROUTES = new Set([
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/oauth/callback',
+]);
+
+async function bootstrapAuthSession() {
+    if (getSession().user) return;
+    if (PUBLIC_START_ROUTES.has(window.location.pathname)) return;
+
+    try {
+        const user = await me();
+        saveSession({ user, expiresIn: 86400 });
+    } catch {
+        // 401 уже обрабатывается через AUTH_EVENT/роутер.
+    }
+}
 
 window.addEventListener(AUTH_EVENT, () => {
     if (authRedirecting || window.location.pathname === '/login') return;
@@ -37,4 +59,5 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('popstate', router);
-router();
+
+bootstrapAuthSession().finally(() => router());

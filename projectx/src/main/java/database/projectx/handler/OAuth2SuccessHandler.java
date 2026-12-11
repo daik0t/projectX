@@ -5,6 +5,7 @@ import database.projectx.model.UserEmails;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
 import database.projectx.security.CustomUserDetails;
+import database.projectx.security.AuthCookieService;
 import database.projectx.service.JWTService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,8 +18,6 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @Component
@@ -27,15 +26,18 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final JWTService jwtService;
     private final UserRepository userRepository;
     private final UserEmailsRepository userEmailsRepository;
+    private final AuthCookieService authCookieService;
 
     public OAuth2SuccessHandler (
         JWTService jwtService,
         UserRepository userRepository,
-        UserEmailsRepository userEmailsRepository
+        UserEmailsRepository userEmailsRepository,
+        AuthCookieService authCookieService
     ) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.userEmailsRepository = userEmailsRepository;
+        this.authCookieService = authCookieService;
     }
 
     @Value("${app.oauth.frontend-url:http://localhost:5173}")
@@ -59,9 +61,9 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         CustomUserDetails principal = CustomUserDetails.from(
                 user, email, null, emailVerified);
         String jwt = jwtService.generateToken(principal);
+        authCookieService.setToken(response, jwt, 86400L);
 
-        String url = frontendUrl + "/oauth/callback?token="
-                + URLEncoder.encode(jwt, StandardCharsets.UTF_8);
+        String url = frontendUrl + "/";
 
         log.info("OAuth: user_id={} authenticated, redirecting to frontend", userId);
         getRedirectStrategy().sendRedirect(request, response, url);

@@ -28,6 +28,6 @@ test.describe('router', () => {
         await page.goto('/settings');
 
         await expect(page).toHaveURL(/\/login$/);
-        expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('user'))).toBeNull();
     });
 });

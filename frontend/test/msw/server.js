@@ -31,6 +31,11 @@ export const server = setupServer(
     http.get('http://localhost/api/users/me', () => HttpResponse.json(testUser)),
     http.get('http://localhost/api/tags', () => HttpResponse.json(testTags)),
     http.get('http://localhost/api/videos/me', () => HttpResponse.json(testVideos)),
+    http.post('http://localhost/api/auth/session/login', () => HttpResponse.json({
+        user: testUser,
+        expiresIn: 3600,
+    })),
+    http.post('http://localhost/api/auth/session/logout', () => new HttpResponse(null, { status: 204 })),
     http.post('http://localhost/api/auth/login', () => HttpResponse.json({
         accessToken: 'test-token',
         tokenType: 'Bearer',

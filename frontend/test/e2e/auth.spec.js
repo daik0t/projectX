@@ -11,12 +11,13 @@ test.describe('auth and account recovery', () => {
 
         await expect(page).toHaveURL(/\/$/);
         await waitForMain(page);
-        expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBe('test-token');
+        expect(await page.evaluate(() => localStorage.getItem('user'))).not.toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull();
     });
 
     test('ошибка логина показывается на форме', async ({ page }) => {
         await mockApi(page, { auth: false });
-        await page.route('**/api/auth/login', (route) => route.fulfill({
+        await page.route('**/api/auth/session/login', (route) => route.fulfill({
             status: 401,
             contentType: 'application/json',
             body: JSON.stringify({ message: 'Неверный пароль' }),
@@ -112,6 +113,6 @@ test.describe('auth and account recovery', () => {
 
         await expect(page).toHaveURL(/\/login$/);
         await expect(page.locator('.auth-widget-title')).toHaveText('Авторизация');
-        expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('user'))).toBeNull();
     });
 });

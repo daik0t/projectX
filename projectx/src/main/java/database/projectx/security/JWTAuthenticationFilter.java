@@ -19,14 +19,17 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JWTAuthenticationFilter extends OncePerRequestFilter{
     private final JWTService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final AuthCookieService authCookieService;
 
     public JWTAuthenticationFilter (
         JWTService jwtService,
-        CustomUserDetailsService userDetailsService
+        CustomUserDetailsService userDetailsService,
+        AuthCookieService authCookieService
     ) {
         super();
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.authCookieService = authCookieService;
     }
 
     @Override
@@ -35,14 +38,20 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter{
         HttpServletResponse response,
         FilterChain filterChain
     ) throws IOException, ServletException {
+        String token = null;
         String authHeader = request.getHeader("Authorization");
 
-        if(authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            token = authHeader.substring(7);
+        } else {
+            token = authCookieService.getToken(request);
+        }
+
+        if (token == null || token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authHeader.substring(7);
         Long userId;
         try {
             userId = jwtService.extractUserId(token);

@@ -21,7 +21,7 @@ describe('API and routing errors', () => {
     });
 
     it('при 401 очищает сессию и отправляет AUTH_EVENT', async () => {
-        localStorage.setItem('accessToken', 'expired-token');
+        localStorage.setItem('user', JSON.stringify({ id: 1, displayName: 'Tester' }));
         server.use(
             http.get('http://localhost/api/users/me', () =>
                 HttpResponse.json({ message: 'Unauthorized' }, { status: 401 })
@@ -33,7 +33,7 @@ describe('API and routing errors', () => {
 
         await expect(request('/api/users/me')).rejects.toMatchObject({ status: 401 });
 
-        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('user')).toBeNull();
         expect(listener).toHaveBeenCalledTimes(1);
 
         window.removeEventListener(AUTH_EVENT, listener);

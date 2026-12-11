@@ -1,4 +1,4 @@
-import { getAccessToken, clearSession } from "../services/session";
+import { clearSession } from "../services/session";
 import { API_BASE_URL, OAUTH_BASE_URL } from "../lib/config";
 
 export const AUTH_EVENT = "auth:unauthorized";
@@ -22,18 +22,17 @@ export async function request(path, {
 } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const token = auth ? getAccessToken() : null;
 
     try {
         const response = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers: {
                 ...(body != null ? { "Content-Type": "application/json" } : {}),
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 ...headers,
             },
             body: body == null ? undefined : (typeof body === "string" ? body : JSON.stringify(body)),
             signal: controller.signal,
+            credentials: "include",
         });
 
         const data = response.status === 204

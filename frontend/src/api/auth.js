@@ -9,9 +9,16 @@ export function registerUser({ displayName, email, password }) {
 }
 
 export function loginUser({ email, password }) {
-    return request('/api/auth/login', {
+    return request('/api/auth/session/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
+        auth: false,
+    });
+}
+
+export function logoutSession() {
+    return request('/api/auth/session/logout', {
+        method: 'POST',
         auth: false,
     });
 }

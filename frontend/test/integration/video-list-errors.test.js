@@ -52,7 +52,7 @@ describe('video list errors', () => {
 
         await renderMain();
 
-        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('user')).toBeNull();
         expect(listener).toHaveBeenCalledTimes(1);
         expect(document.querySelector('#video-grid').getAttribute('aria-busy')).toBe('false');
         expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();

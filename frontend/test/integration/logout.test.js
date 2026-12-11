@@ -16,7 +16,6 @@ describe('logout', () => {
         await waitFor(() => {
             expect(window.location.pathname).toBe('/login');
         });
-        expect(localStorage.getItem('accessToken')).toBeNull();
         expect(localStorage.getItem('user')).toBeNull();
         expect(localStorage.getItem('yt_metadata:1')).toBeNull();
     });

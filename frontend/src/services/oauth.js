@@ -1,10 +1,10 @@
-import { saveAuth } from "./auth-storage";
+import { me } from "../api/auth";
+import { saveSession } from "./session";
 
 export async function handleAuthCallback() {
     const search = new URLSearchParams(location.search);
     const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
 
-    const token = search.get('token') || hash.get('token');
     const error = search.get('error') || hash.get('error');
 
     history.replaceState({}, '', location.pathname);
@@ -12,18 +12,13 @@ export async function handleAuthCallback() {
     if (error) {
         throw new Error(decodeURIComponent(error));
     }
-    if (!token) {
-        throw new Error('Сервер не вернул токен');
-    }
 
-    await saveAuth({ accessToken: token });
+    // Backend уже положил JWT в httpOnly cookie. Получаем пользователя
+    // по cookie и сохраняем только безопасные данные сессии.
+    const user = await me();
+    saveSession({ user, expiresIn: 86400 });
 }
 
 export function isAuthCallback() {
-    if (window.location.pathname !== '/oauth/callback') return false;
-
-    const search = new URLSearchParams(location.search);
-    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-
-    return search.has('token') || search.has('error') || hash.has('token') || hash.has('error');
+    return window.location.pathname === '/oauth/callback';
 }

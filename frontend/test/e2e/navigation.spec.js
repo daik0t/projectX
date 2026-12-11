@@ -20,16 +20,16 @@ test.describe('navigation', () => {
         await expect(page.getByText('Настройки')).toBeVisible();
     });
 
-    test('OAuth callback сохраняет токен и открывает главную', async ({ page }) => {
-        await mockApi(page, { auth: false });
+    test('OAuth callback открывает главную без токена в JS', async ({ page }) => {
+        await mockApi(page, { auth: false, sessionValid: true });
 
-        await page.goto('/oauth/callback?token=oauth-token');
+        await page.goto('/oauth/callback');
         await expect(page).toHaveURL(/\/$/);
         await expect(page.getByText('Tester')).toBeVisible();
         await waitForMain(page);
 
-        const token = await page.evaluate(() => localStorage.getItem('accessToken'));
-        expect(token).toBe('oauth-token');
+        expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull();
+        expect(await page.evaluate(() => localStorage.getItem('user'))).not.toBeNull();
     });
 
     test('OAuth callback с ошибкой показывает сообщение на логине', async ({ page }) => {
@@ -66,6 +66,5 @@ test.describe('navigation', () => {
             user: localStorage.getItem('user'),
             metadata: localStorage.getItem('yt_metadata:1'),
         }));
-        expect(storage).toEqual({ token: null, user: null, metadata: null });
-    });
+        expect(storage).toEqual({ token: null, user: null, metadata: null });    });
 });

@@ -1,9 +1,8 @@
 import { testTags, testUser, testVideos } from './msw/server';
 
 export function seedSession(user = testUser) {
-    localStorage.setItem('accessToken', 'test-token');
-    localStorage.setItem('tokenType', 'Bearer');
     localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('tokenExpiresAt', String(Date.now() + 60 * 60 * 1000));
 }
 
 export function seedMetadata(videos = testVideos) {

@@ -1,10 +1,10 @@
 
 const KEYS = {
-    ACCESS_TOKEN: 'accessToken',
-    TOKEN_TYPE: 'tokenType',
     EXPIRES_AT: 'tokenExpiresAt',
     USER: 'user',
 };
+
+const LEGACY_KEYS = ['accessToken', 'tokenType'];
 
 export function getSession() {
     const rawUser = localStorage.getItem(KEYS.USER);
@@ -12,15 +12,9 @@ export function getSession() {
     const parsedExpiresAt = rawExpiresAt ? Number(rawExpiresAt) : null;
 
     return {
-        accessToken: localStorage.getItem(KEYS.ACCESS_TOKEN),
-        tokenType: localStorage.getItem(KEYS.TOKEN_TYPE) || 'Bearer',
         expiresAt: Number.isFinite(parsedExpiresAt) ? parsedExpiresAt : null,
         user: rawUser ? safeParse(rawUser) : null,
     };
-}
-
-export function getAccessToken() {
-    return localStorage.getItem(KEYS.ACCESS_TOKEN);
 }
 
 export function getCurrentUser() {
@@ -31,11 +25,9 @@ export function getCurrentUserId() {
     return getCurrentUser()?.id ?? null;
 }
 
-export function saveSession({ accessToken, tokenType, expiresIn, expiresAt, user } = {}) {
-    if (accessToken) {
-        localStorage.setItem(KEYS.ACCESS_TOKEN, accessToken);
-        localStorage.setItem(KEYS.TOKEN_TYPE, tokenType || 'Bearer');
-    }
+export function saveSession({ expiresIn, expiresAt, user } = {}) {
+    // Убираем JWT, оставшийся от старой localStorage-схемы.
+    LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
 
     const hasExpiry =
         typeof expiresAt === 'number' ||
@@ -56,29 +48,14 @@ export function saveSession({ accessToken, tokenType, expiresIn, expiresAt, user
 
 export function clearSession() {
     Object.values(KEYS).forEach((key) => localStorage.removeItem(key));
+    LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
 export function isSessionExpired(skewMs = 30_000) {
-    const { accessToken, expiresAt } = getSession();
-    if (!accessToken) return true;
+    const { user, expiresAt } = getSession();
+    if (!user) return true;
     if (!expiresAt) return false;
     return Date.now() + skewMs >= expiresAt;
-}
-
-export function getJwtExpiresAt(token) {
-    if (typeof token !== 'string') return null;
-
-    const payloadPart = token.split('.')[1];
-    if (!payloadPart) return null;
-
-    try {
-        const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
-        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-        const payload = JSON.parse(atob(padded));
-        return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
-    } catch {
-        return null;
-    }
 }
 
 function safeParse(json) {

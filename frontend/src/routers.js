@@ -50,17 +50,17 @@ export async function router() {
     }
 
     let session = getSession();
-    if (session.accessToken && isSessionExpired()) {
+    if (session.user && isSessionExpired()) {
         clearSession();
         session = getSession();
     }
-    const tokenValid = Boolean(session.accessToken);
+    const hasSession = Boolean(session.user);
     const isPublic = PUBLIC_ROUTES.includes(path);
 
-    if (!tokenValid && !isPublic) {
+    if (!hasSession && !isPublic) {
         history.replaceState({}, '', '/login');
         path = '/login';
-    } else if (tokenValid && path === '/login') {
+    } else if (hasSession && path === '/login') {
         history.replaceState({}, '', '/');
         path = '/';
     }

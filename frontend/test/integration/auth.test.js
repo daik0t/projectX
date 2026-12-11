@@ -17,14 +17,15 @@ describe('auth pages', () => {
         await user.click(screen.getByRole('button', { name: 'Подтвердить' }));
 
         await waitFor(() => {
-            expect(localStorage.getItem('accessToken')).toBe('test-token');
+            expect(localStorage.getItem('user')).not.toBeNull();
         });
+        expect(localStorage.getItem('accessToken')).toBeNull();
         expect(window.location.pathname).toBe('/');
     });
 
     it('показывает ошибку при неверном пароле', async () => {
         server.use(
-            http.post('http://localhost/api/auth/login', () =>
+            http.post('http://localhost/api/auth/session/login', () =>
                 HttpResponse.json({ message: 'Неверный пароль' }, { status: 401 })
             )
         );
@@ -38,7 +39,7 @@ describe('auth pages', () => {
         await user.click(screen.getByRole('button', { name: 'Подтвердить' }));
 
         expect(await screen.findByText('Неверный пароль')).not.toBeNull();
-        expect(localStorage.getItem('accessToken')).toBeNull();
+        expect(localStorage.getItem('user')).toBeNull();
     });
 
     it('валидирует данные регистрации', async () => {

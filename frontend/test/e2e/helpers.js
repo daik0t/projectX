@@ -48,8 +48,9 @@ function json(route, data, status = 200) {
     });
 }
 
-export async function mockApi(page, { auth = true, contextRoute = false } = {}) {
+export async function mockApi(page, { auth = true, contextRoute = false, sessionValid = auth } = {}) {
     let videos = [...initialVideos];
+    let authenticated = sessionValid;
     const routeTarget = contextRoute ? page.context() : page;
 
     await routeTarget.route((url) => url.pathname.startsWith('/api/'), async (route) => {
@@ -58,6 +59,9 @@ export async function mockApi(page, { auth = true, contextRoute = false } = {}) 
         const method = request.method();
 
         if (url.pathname === '/api/users/me') {
+            if (!authenticated) {
+                return json(route, { message: 'Unauthorized' }, 401);
+            }
             return json(route, testUser);
         }
         if (url.pathname === '/api/tags' && method === 'GET') {
@@ -68,6 +72,17 @@ export async function mockApi(page, { auth = true, contextRoute = false } = {}) 
         }
         if (url.pathname === '/api/videos/me') {
             return json(route, videos);
+        }
+        if (url.pathname === '/api/auth/session/login' && method === 'POST') {
+            authenticated = true;
+            return json(route, {
+                user: testUser,
+                expiresIn: 3600,
+            });
+        }
+        if (url.pathname === '/api/auth/session/logout' && method === 'POST') {
+            authenticated = false;
+            return route.fulfill({ status: 204, body: '' });
         }
         if (url.pathname === '/api/auth/login' && method === 'POST') {
             return json(route, {
@@ -133,9 +148,8 @@ export async function mockApi(page, { auth = true, contextRoute = false } = {}) 
     await page.goto('/login');
     await page.evaluate(({ user, cache, withAuth }) => {
         if (withAuth) {
-            localStorage.setItem('accessToken', 'test-token');
-            localStorage.setItem('tokenType', 'Bearer');
             localStorage.setItem('user', JSON.stringify(user));
+            localStorage.setItem('tokenExpiresAt', String(Date.now() + 60 * 60 * 1000));
         }
         localStorage.setItem('yt_metadata:1', JSON.stringify(cache));
     }, { user: testUser, cache: metadata, withAuth: auth });
