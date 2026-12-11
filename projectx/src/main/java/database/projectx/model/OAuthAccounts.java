@@ -19,7 +19,7 @@ public class OAuthAccounts {
     private Long id;
     
     @JoinColumn (name = "user_id", nullable = false)
-    @OneToOne (cascade = CascadeType.REMOVE)
+    @OneToOne //(cascade = CascadeType.REMOVE)
     private User user;
 
     @Column (name = "provider", nullable = false, length = 255)

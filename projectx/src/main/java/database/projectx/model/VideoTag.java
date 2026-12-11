@@ -10,12 +10,12 @@ public class VideoTag {
     @EmbeddedId 
     private VideoTagId id;
 
-    @ManyToOne (fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
+    @ManyToOne (fetch = FetchType.LAZY)//, cascade = CascadeType.REMOVE)
     @MapsId ("videoId")
     @JoinColumn (name = "video_id", nullable = false)
     private Videos video;
 
-    @ManyToOne (fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
+    @ManyToOne (fetch = FetchType.LAZY)//, cascade = CascadeType.REMOVE)
     @MapsId ("tagId")
     @JoinColumn (name = "tag_id", nullable = false)
     private Tags tag;

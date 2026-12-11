@@ -55,6 +55,7 @@ public class SecurityConfig {
             .requestMatchers("/api/auth/register", "/api/auth/login", 
                             "/api/auth/forgot-password", "/api/auth/reset-password",
                             "/api/auth/session/login", "/api/auth/session/logout",
+                            "/api/auth/verify-email",
                             "/actuator/health").permitAll()
             .requestMatchers("/v3/api-docs/**",
                             "/swagger-ui/**",
