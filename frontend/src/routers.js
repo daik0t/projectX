@@ -9,6 +9,7 @@ import { escapeHtml } from "./lib/html";
 import { isAuthCallback, handleAuthCallback } from "./services/oauth";
 import { renderForgotPassword } from "./pages/forgotPasswordPage";
 import { renderResetPassword } from "./pages/resetPasswordPage";
+import { renderVerifyEmailPage } from "./pages/verifyEmailPage";
 
 const routes = {
     '/login':    (context) => renderLogin(context),
@@ -16,10 +17,19 @@ const routes = {
     '/':         (context) => renderMain(context),
     '/settings': (context) => renderSettingsPage(context),
     '/forgot-password': (context) => renderForgotPassword(context),
-    '/reset-password': (context) => renderResetPassword(context)
+    '/reset-password': (context) => renderResetPassword(context),
+    '/verify-email': (context) => renderVerifyEmailPage(context),
+    '/verify': (context) => renderVerifyEmailPage(context)
 };
 
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_ROUTES = [
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/verify-email',
+    '/verify',
+];
 
 let routeGeneration = 0;
 

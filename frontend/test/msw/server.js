@@ -5,6 +5,7 @@ export const testUser = {
     id: 1,
     displayName: 'Tester',
     email: 'test@example.com',
+    emailVerified: false,
     createdAt: '2025-01-01T00:00:00Z',
 };
 
@@ -51,6 +52,22 @@ export const server = setupServer(
     http.post('http://localhost/api/auth/reset-password', () =>
         HttpResponse.json({ message: 'Пароль изменён' })
     ),
+    http.post('http://localhost/api/auth/send-verification', () =>
+        HttpResponse.json({ message: 'Письмо для подтверждения отправлено' })
+    ),
+    http.post('http://localhost/api/auth/verify-email', async ({ request }) => {
+        const body = await request.json();
+        if (!body.token || body.token === 'invalid-token') {
+            return HttpResponse.json({ message: 'Недействительная ссылка' }, { status: 400 });
+        }
+        return HttpResponse.json({ message: 'Email успешно подтвержден' });
+    }),
+    http.post('http://localhost/api/users/me/email', async ({ request }) => {
+        const body = await request.json();
+        return HttpResponse.json({
+            message: `Письмо для подтверждения отправлено на ${body.email}`,
+        });
+    }),
     http.post('http://localhost/api/tags', async ({ request }) => {
         const body = await request.json();
         return HttpResponse.json({ id: 4, name: body.name }, { status: 201 });

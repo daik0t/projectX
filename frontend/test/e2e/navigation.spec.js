@@ -50,6 +50,15 @@ test.describe('navigation', () => {
         await expect(page.locator('.auth-widget-title')).toHaveText('Авторизация');
     });
 
+    test('подтверждает email по публичной ссылке', async ({ page }) => {
+        await mockApi(page, { auth: false });
+
+        await page.goto('/verify-email?token=good-token');
+
+        await expect(page.getByText('Email успешно подтвержден')).toBeVisible();
+        await expect(page).toHaveURL(/\/verify-email/);
+    });
+
     test('выход очищает сессию и открывает логин', async ({ page }) => {
         await mockApi(page);
         await page.goto('/');

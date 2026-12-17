@@ -203,6 +203,57 @@
 .profile-action-btn:disabled { opacity: .6; cursor: not-allowed; }
 .profile-action-btn:hover:not(:disabled) { background: var(--accent-hover); }
 
+.profile-action-btn--secondary {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+}
+.profile-action-btn--secondary:hover:not(:disabled) {
+    background: var(--hover);
+}
+
+.profile-email-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    max-width: 360px;
+}
+
+.profile-email-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.profile-email-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+}
+
+.profile-email-input:hover {
+    border-color: var(--border-strong);
+}
+
+.profile-email-input:focus {
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+    outline-offset: 0;
+}
+
+.profile-email-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+
+
 .profile-section-message {
     margin-top: 12px;
     font-size: 13px;

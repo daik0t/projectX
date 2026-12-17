@@ -4,6 +4,7 @@ export const testUser = {
     id: 1,
     displayName: 'Tester',
     email: 'test@example.com',
+    emailVerified: false,
     createdAt: '2025-01-01T00:00:00Z',
 };
 
@@ -100,6 +101,22 @@ export async function mockApi(page, { auth = true, contextRoute = false, session
         }
         if (url.pathname === '/api/auth/reset-password' && method === 'POST') {
             return json(route, { message: 'Пароль изменён' });
+        }
+        if (url.pathname === '/api/auth/send-verification' && method === 'POST') {
+            return json(route, { message: 'Письмо для подтверждения отправлено' });
+        }
+        if (url.pathname === '/api/auth/verify-email' && method === 'POST') {
+            const body = request.postDataJSON();
+            if (!body.token || body.token === 'invalid-token') {
+                return json(route, { message: 'Недействительная ссылка' }, 400);
+            }
+            return json(route, { message: 'Email успешно подтвержден' });
+        }
+        if (url.pathname === '/api/users/me/email' && method === 'POST') {
+            const body = request.postDataJSON();
+            return json(route, {
+                message: `Письмо для подтверждения отправлено на ${body.email}`,
+            });
         }
         if (url.pathname === '/api/tags' && method === 'POST') {
             const body = request.postDataJSON();

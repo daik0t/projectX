@@ -16,6 +16,8 @@ const PUBLIC_START_ROUTES = new Set([
     '/register',
     '/forgot-password',
     '/reset-password',
+    '/verify-email',
+    '/verify',
     '/oauth/callback',
 ]);
 

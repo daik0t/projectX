@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi } from './helpers';
+import { mockApi, testUser } from './helpers';
 
 async function openSettings(page) {
     await mockApi(page);
@@ -35,6 +35,34 @@ test.describe('settings', () => {
         await page.getByRole('button', { name: 'Сохранить тэг' }).click();
 
         await expect(page.getByText('Новый тег')).toBeVisible();
+    });
+
+    test('подтверждает уже привязанный email', async ({ page }) => {
+        await openSettings(page);
+
+        await page.getByRole('button', { name: 'Подтвердить почту' }).click();
+
+        await expect(page.getByText(/Письмо для подтверждения отправлено/)).toBeVisible();
+        await expect(page.getByLabel('Email')).toHaveCount(0);
+    });
+
+    test('привязывает email через профиль', async ({ page }) => {
+        await mockApi(page);
+        await page.route('**/api/users/me', (route) => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ ...testUser, email: null, emailVerified: false }),
+        }));
+        await page.goto('/settings');
+        await expect(page.getByText('Tester')).toBeVisible();
+
+        await page.getByRole('button', { name: 'Привязать почту' }).click();
+        await page.getByLabel('Email').fill('new@example.com');
+        await page.getByRole('button', { name: 'Отправить письмо' }).click();
+
+        await expect(page.getByText(/Письмо для подтверждения отправлено на new@example.com/))
+            .toBeVisible();
+        await expect(page.locator('.profile-email')).toHaveText('new@example.com');
     });
 
     test('показывает ошибку смены пароля', async ({ page }) => {

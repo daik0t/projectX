@@ -35,6 +35,27 @@ export function forgotPassword({ email }) {
     });
 }
 
+export function verifyEmail({ token }) {
+    return request('/api/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+        auth: false,
+    });
+}
+
+export function attachEmail({ email }) {
+    return request('/api/users/me/email', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+    });
+}
+
+export function sendVerificationEmail() {
+    return request('/api/auth/send-verification', {
+        method: 'POST',
+    });
+}
+
 export function resetPassword({ token, newPassword }) {
     return request('/api/auth/reset-password', {
         method: 'POST',
