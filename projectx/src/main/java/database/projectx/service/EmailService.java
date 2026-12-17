@@ -60,7 +60,7 @@ public class EmailService {
 
             helper.setFrom(fromAddress);
             helper.setTo(toEmail);
-            helper.setSubject("Подтверждение пароля в ProjectX");
+            helper.setSubject("Подтверждение почты в ProjectX");
 
             //TODO: Слава сделай красивое письмо
             String htmlContent = """

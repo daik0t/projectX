@@ -1,5 +1,6 @@
 package database.projectx.integration;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,15 +10,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -39,6 +46,7 @@ import database.projectx.repository.PasswordResetTokenRepository;
 import database.projectx.repository.TagsRepository;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
+import database.projectx.repository.VerificationTokenRepository;
 import database.projectx.repository.VideoTagRepository;
 import database.projectx.repository.VideosRepository;
 import database.projectx.security.CustomUserDetails;
@@ -107,6 +115,17 @@ public abstract class IntegrationTestBase {
     protected PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
+    protected VerificationTokenRepository verificationTokenRepository;
+
+    /**
+     * В интеграционных тестах не должно быть реальных SMTP-вызовов:
+     * заглушка JavaMailSender принимает письма, а createMimeMessage возвращает
+     * настоящий MimeMessage, чтобы EmailService мог заполнить его.
+     */
+    @MockitoBean
+    protected JavaMailSender mailSender;
+
+    @Autowired
     protected TagsRepository tagsRepository;
 
     @Autowired
@@ -121,10 +140,13 @@ public abstract class IntegrationTestBase {
      */
     @BeforeEach
     void cleanDatabase() {
+        when(mailSender.createMimeMessage())
+                .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         videoTagRepository.deleteAll();
         videosRepository.deleteAll();
         tagsRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
+        verificationTokenRepository.deleteAll();
         oauthAccountsRepository.deleteAll();
         passwordCredentialsRepository.deleteAll();
         userEmailsRepository.deleteAll();
