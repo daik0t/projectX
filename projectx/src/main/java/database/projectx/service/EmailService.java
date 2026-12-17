@@ -29,17 +29,40 @@ public class EmailService {
             helper.setFrom(fromAddress);
             helper.setTo(toEmail);
             helper.setSubject("Сброс пароля в ProjectX");
-
-            //TODO: Слава сделай красивое письмо
             String htmlContent = """
-                <div style="font-family: Arial, sans-serif; padding: 20px;">
-                    <h2>Сброс пароля</h2>
-                    <p>Вы запросили сброс пароля для вашей учетной записи.</p>
-                    <p>Чтобы создать новый пароль, нажмите на кнопку ниже:</p>
-                    <a href="%s" style="display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px;">
+                <div style="display:flex;
+                font-family: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, Roboto, Arial, sans-serif;
+                font-size: 14px;
+                line-height: 1.4;
+                flex-direction: column;
+                background: #ffffff;
+                border: 1px solid  #e1dfdd;
+                border-radius: 8px;
+                padding: 30px;
+                max-width: 400px;
+                max-height: 250px;
+                height: 100%;
+                width: 100%;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                margin: auto;
+                margin-top: 50px;
+                ">
+                    <h2 style="
+                    font-size: 20px;
+                    color: #201f1e;
+                    text-align: center;
+                    font-weight: 600;
+                    margin-bottom: 16px;">
+                    Сброс пароля</h2>
+                    <div style="margin: 2px;">Вы запросили сброс пароля для вашей учетной записи.</div>
+                    <div style="margin: 2px;">Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</div>
+                    <div style="margin: 2px;">Для создания нового пароля, нажмите на кнопку ниже:</div> 
+                    <div style="display: flex; flex-direction: column; align-items: center;">    
+                        <a href="%s" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
                         Сбросить пароль
-                    </a>
-                    <p style="color: #888; font-size: 12px;">Ссылка действительна в течение 15 минут. Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</p>
+                        </a>
+                    </div>
+                    <p style=" text-align: center; color: #888; font-size: 12px;">Ссылка действительна в течение 15 минут.</p>
                 </div>
                 """.formatted(resetLink);
 
@@ -61,16 +84,39 @@ public class EmailService {
             helper.setFrom(fromAddress);
             helper.setTo(toEmail);
             helper.setSubject("Подтверждение пароля в ProjectX");
-
-            //TODO: Слава сделай красивое письмо
             String htmlContent = """
-                     <div style="font-family: Arial, sans-serif; padding: 20px;">
-                        <h2>Подтверждение email</h2>
-                        <p>Пожалуйста, подтвердите ваш email, чтобы обезопасить аккаунт.</p>
-                        <a href="%s" style="display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px;">
+                    <div style="
+                    font-family: Segoe UI Variable Text, Segoe UI, system-ui, -apple-system, Roboto, Arial, sans-serif;
+                    font-size: 14px;
+                    line-height: 1.4;
+                    display:flex;
+                    flex-direction: column;
+                    background: #ffffff;
+                    border: 1px solid  #e1dfdd;
+                    border-radius: 8px;
+                    padding: 30px;
+                    max-width: 400px;
+                    width: 100%;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                    margin: auto;
+                    margin-top: 50px;
+                    ">
+                        <h2 style="
+                        font-size: 20px;
+                        color: #201f1e;
+                        text-align: center;
+                        font-weight: 600;
+                        margin-bottom: 16px;">
+                        Подтверждение email</h2>
+                        <div style="margin: 2px;">Пожалуйста, подтвердите ваш email, чтобы обезопасить аккаунт.</div>
+                        <div style="margin: 2px;">Если вы не запрашивали это письмо, просто проигнорируйте его.</div>
+                        <div style="margin: 2px;">Для подтверждения email, нажмите на кнопку ниже:</div> 
+                        <div style="display: flex; flex-direction: column; align-items: center;">
+                        <a href="%s" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
                             Подтвердить email
                         </a>
-                        <p>Ссылка действительна в течение 24 часов. Если вы не запрашивали это письмо, просто проигнорируйте его.</p>
+                        </div>
+                        <p style=" text-align: center; color: #888; font-size: 12px;">Ссылка действительна в течение 24 часов. </p>
                     </div>
                     """.formatted(verificationLink);
             helper.setText(htmlContent);
