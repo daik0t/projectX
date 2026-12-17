@@ -59,7 +59,7 @@
 .sidebar-settings .tab.active,
 .sidebar-settings .tab[aria-selected="true"] {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     border-color: var(--accent);
 }
 
@@ -86,7 +86,7 @@
 }
 
 .delete-tags:hover{
-    background: #fde7e9;
+    background: var(--danger-soft);
     border-color: var(--danger);
     color: var(--danger);
 }
@@ -117,7 +117,7 @@
     height: 64px;
     border-radius: 50%;
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     font-size: 28px;
     font-weight: 600;
     display: grid;
@@ -154,7 +154,7 @@
 }
 
 .profile-meta-label {
-    color: #8a8886;
+    color: var(--muted);
 }
 
 
@@ -176,25 +176,25 @@
 .profile-section {
     margin-top: 24px;
     padding: 16px 24px;
-    background: #fff;
+    background: var(--surface);
     border-radius: 12px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-profile);
 }
 .profile-section-title {
     font-size: 16px;
     font-weight: 600;
-    color: #111;
+    color: var(--text);
     margin-bottom: 10px;
 }
 .profile-section-hint {
     font-size: 13px;
-    color: #666;
+    color: var(--muted);
     margin: 0 0 12px;
 }
 .profile-action-btn {
     padding: 7px 16px;
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     cursor: pointer;
@@ -210,8 +210,8 @@
     border-radius: 6px;
 }
 .profile-section-message[data-type="success"] {
-    background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
+    background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border);
 }
 .profile-section-message[data-type="error"] {
-    background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+    background: var(--error-bg); color: var(--error-text); border: 1px solid var(--error-border);
 }

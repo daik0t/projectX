@@ -10,6 +10,8 @@ beforeAll(() => {
 beforeEach(() => {
     resetFilter();
     localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = '';
     document.body.innerHTML = '<div id="app"></div>';
     history.replaceState({}, '', '/');
     window.scrollTo = vi.fn();
@@ -26,6 +28,8 @@ afterEach(() => {
     resetFilter();
     resetPage();
     document.body.replaceChildren();
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = '';
     localStorage.clear();
     history.replaceState({}, '', '/');
     vi.restoreAllMocks();

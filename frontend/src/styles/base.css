@@ -1,9 +1,12 @@
 :root {
+    color-scheme: light;
     --accent: #201f1e;
     --accent-hover: #3b3a39;
     --accent-soft: #e5e5e5;
+    --accent-contrast: #ffffff;
     --selected: #d2d2d2;
     --border: #e1dfdd;
+    --border-strong: #c7c7c7;
     --muted: #605e5c;
     --text: #201f1e;
     --surface: #ffffff;
@@ -11,10 +14,73 @@
     --sidebar-bg: #f9f9f9;
     --hover: #f3f2f1;
     --danger: #c42b1c;
-    --radius: 4px;
+    --danger-soft: #fde7e9;
+    --danger-strong: #a4262c;
+    --error-bg: #fef2f2;
+    --error-border: #fecaca;
+    --error-text: #991b1b;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+    --success-text: #065f46;
+    --skeleton-base: #eeeeee;
+    --skeleton-shine: #f7f7f7;
+    --scrollbar: #c7c7c7;
+    --loading-border: #d1d5db;
+    --overlay: rgba(0, 0, 0, 0.25);
     --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-popover: 0 8px 16px rgba(0, 0, 0, 0.14);
+    --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.18);
+    --shadow-toast: 0 6px 24px rgba(0, 0, 0, 0.2);
+    --shadow-profile: 0 1px 4px rgba(0, 0, 0, 0.06);
+    --toast-bg: #111111;
+    --toast-text: #ffffff;
+    --toast-success-bg: #065f46;
+    --toast-error-bg: #991b1b;
+    --search-icon: url('/assets/search.svg');
+    --radius: 4px;
     --header-height: 56px;
     --sidebar-width: 220px;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --accent: #f4f4f5;
+    --accent-hover: #e4e4e7;
+    --accent-soft: #3f3f46;
+    --accent-contrast: #18181b;
+    --selected: #52525b;
+    --border: #3f3f46;
+    --border-strong: #52525b;
+    --muted: #a1a1aa;
+    --text: #f4f4f5;
+    --surface: #18181b;
+    --bg: #09090b;
+    --sidebar-bg: #111113;
+    --hover: #27272a;
+    --danger: #f87171;
+    --danger-soft: #4c1d1d;
+    --danger-strong: #fecaca;
+    --error-bg: #3b1d1d;
+    --error-border: #7f1d1d;
+    --error-text: #fecaca;
+    --success-bg: #12372a;
+    --success-border: #166534;
+    --success-text: #86efac;
+    --skeleton-base: #27272a;
+    --skeleton-shine: #3f3f46;
+    --scrollbar: #52525b;
+    --loading-border: #52525b;
+    --overlay: rgba(0, 0, 0, 0.65);
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-popover: 0 8px 16px rgba(0, 0, 0, 0.5);
+    --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.6);
+    --shadow-toast: 0 6px 24px rgba(0, 0, 0, 0.55);
+    --shadow-profile: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --toast-bg: #27272a;
+    --toast-text: #f4f4f5;
+    --toast-success-bg: #166534;
+    --toast-error-bg: #7f1d1d;
+    --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4f4f5' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16.5 16.5 4.5 4.5'/%3E%3C/svg%3E");
 }
 
 *,
@@ -40,7 +106,7 @@ body {
 
 * {
     scrollbar-width: thin;
-    scrollbar-color: #c7c7c7 transparent;
+    scrollbar-color: var(--border-strong) transparent;
 }
 
 button,
@@ -102,7 +168,7 @@ img {
     content: "";
     width: 18px;
     height: 18px;
-    border: 2px solid #d1d5db;
+    border: 2px solid var(--loading-border);
     border-top-color: var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
@@ -115,18 +181,18 @@ img {
     gap: 10px;
     margin: 16px;
     padding: 16px;
-    border: 1px solid #fecaca;
+    border: 1px solid var(--error-border);
     border-radius: 8px;
-    background: #fef2f2;
-    color: #991b1b;
+    background: var(--error-bg);
+    color: var(--error-text);
 }
 
 .error-state .retry-btn {
     padding: 6px 14px;
-    border: 1px solid #991b1b;
+    border: 1px solid var(--error-text);
     border-radius: 6px;
-    background: #fff;
-    color: #991b1b;
+    background: var(--surface);
+    color: var(--error-text);
 }
 
 .search-empty {
@@ -136,7 +202,7 @@ img {
 }
 
 .skeleton {
-    background: linear-gradient(90deg, #eeeeee 25%, #f7f7f7 37%, #eeeeee 63%);
+    background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%);
     background-size: 400% 100%;
     border-radius: 6px;
     animation: shimmer 1.4s ease infinite;
@@ -178,5 +244,21 @@ img {
     .skeleton {
         animation: none;
     }
+}
+
+:root[data-theme="dark"] .btn-add > img {
+    filter: none;
+}
+
+:root[data-theme="dark"] .btn-filter > img,
+:root[data-theme="dark"] .bottom-main-page > button > img,
+:root[data-theme="dark"] .btn-close > img,
+:root[data-theme="dark"] .btn-close-edit > img {
+    filter: invert(1);
+}
+
+:root[data-theme="dark"] .card-preview::before {
+    filter: invert(1);
+    opacity: 0.18;
 }
 

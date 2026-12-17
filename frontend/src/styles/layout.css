@@ -17,7 +17,7 @@
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     white-space: nowrap;
 }
 
@@ -47,7 +47,7 @@
 }
 
 .raw-path:hover {
-    border-color: #c7c7c7;
+    border-color: var(--border-strong);
 }
 
 .raw-path:focus {
@@ -59,7 +59,7 @@
 .search-input {
     height: 32px;
     padding: 0 10px 0 30px;
-    background-image: url('/assets/search.svg');
+    background-image: var(--search-icon);
     background-repeat: no-repeat;
     background-position: 10px center;
     background-size: 12px 12px;
@@ -71,7 +71,7 @@
 }
 
 .search-input:hover {
-    border-color: #c7c7c7;
+    border-color: var(--border-strong);
 }
 
 .search-input:focus {
@@ -153,12 +153,12 @@
 }
 
 .bottom-main-page > .trash:hover:not(:disabled) {
-    background: #fde7e9;
+    background: var(--danger-soft);
     border-color: var(--danger);
 }
 
 .bottom-main-page > .trash.drag-over {
-    background: #fde7e9;
+    background: var(--danger-soft);
     border-color: var(--danger);
     transform: scale(1.08);
 }
@@ -228,7 +228,7 @@
 
 .video-tag.active {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
     border-color: var(--accent);
 }
 
@@ -258,7 +258,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+    box-shadow: var(--shadow-popover);
 }
 
 

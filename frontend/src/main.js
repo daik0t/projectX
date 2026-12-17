@@ -4,9 +4,12 @@ import { resetFilter } from './services/filter';
 import { navigate } from './lib/navigation';
 import { getSession, saveSession } from './services/session';
 import { me } from './api/auth';
+import { initTheme } from './services/theme';
 import { router } from './routers.js';
 
 let authRedirecting = false;
+
+initTheme();
 
 const PUBLIC_START_ROUTES = new Set([
     '/login',
