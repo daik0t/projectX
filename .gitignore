@@ -1,0 +1,8 @@
+bdcreate.sql
+req.sql
+.vscode
+req.http
+AUDIT.md
+BACKEND_PLAN.md
+.env
+.env.docker

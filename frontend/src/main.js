@@ -1,49 +1,63 @@
-import  {renderRegister} from "./features/pages/registerPage"
-import { renderLogin } from "./features/pages/loginPage"
-import { renderMain } from "./features/pages/mainPage";
+import './styles/index.css';
+import { AUTH_EVENT } from './api/api';
+import { resetFilter } from './services/filter';
+import { navigate } from './lib/navigation';
+import { getSession, saveSession } from './services/session';
+import { me } from './api/auth';
+import { router } from './routers.js';
 
+let authRedirecting = false;
 
-const routes = {
-    '/login': () => renderLogin(),
-    '/register': () => renderRegister(),
-    '/': () => renderMain()
-};
+const PUBLIC_START_ROUTES = new Set([
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/oauth/callback',
+]);
 
-async function router() {
-    const path = window.location.pathname;
-    const app = document.getElementById('app');
+async function bootstrapAuthSession() {
+    if (getSession().user) return;
+    if (PUBLIC_START_ROUTES.has(window.location.pathname)) return;
 
-    let matchedRoute = null;
-    let params = {};
-
-    for (const route in routes) {
-        if (route.includes(':')) {
-            const pattern = route.replace(/:\w+/g, '([^/]+)');
-            const regex = new RegExp(`^${pattern}$`);
-            const match = path.match(regex);
-            if (match) {
-                matchedRoute = routes[route];
-                const keys = route.match(/:\w+/g) || [];
-                keys.forEach((key, index) => {
-                    params[key.slice(1)] = match[index + 1];
-                });
-                break;
-            }
-        } else if (route === path) {
-            matchedRoute = routes[route];
-            break;
-        }
-    }
-
-    if (matchedRoute) {
-        try {
-            await matchedRoute(params);
-        } catch (error) {
-            app.innerHTML = `<div class="alert alert-danger">Ошибка: ${error.message}</div>`;
-        }
-    } else {
-        app.innerHTML = '<h1>404 - Страница не найдена</h1>';
+    try {
+        const user = await me();
+        saveSession({ user, expiresIn: 86400 });
+    } catch {
+        // 401 уже обрабатывается через AUTH_EVENT/роутер.
     }
 }
 
-router()
+window.addEventListener(AUTH_EVENT, () => {
+    if (authRedirecting || window.location.pathname === '/login') return;
+
+    authRedirecting = true;
+    resetFilter();
+    history.replaceState({}, '', '/login');
+
+    Promise.resolve(router()).finally(() => {
+        authRedirecting = false;
+    });
+});
+
+document.addEventListener('click', (e) => {
+    if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey ||
+        !(e.target instanceof Element)
+    ) return;
+
+    const link = e.target.closest('a[data-link]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+
+    e.preventDefault();
+    navigate(`${link.pathname}${link.search}${link.hash}`);
+});
+
+window.addEventListener('popstate', router);
+
+bootstrapAuthSession().finally(() => router());
