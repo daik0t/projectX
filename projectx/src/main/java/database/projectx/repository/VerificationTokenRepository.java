@@ -20,5 +20,7 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
     @Query("UPDATE VerificationToken t SET t.usedAt = :now where t.tokenHash = :hash AND usedAt is NULL")
     int markUsed(@Param("hash") String hash, @Param("now") LocalDateTime now);
 
-    void deleteByUserEmail(UserEmails userEmails); 
+    @Modifying
+    @Query("DELETE FROM VerificationToken t WHERE t.userEmail = :userEmail")
+    void deleteByUserEmail(@Param("userEmail") UserEmails userEmail);
 }

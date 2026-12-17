@@ -58,13 +58,13 @@ public class EmailService {
                     <div style="margin: 2px;">Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</div>
                     <div style="margin: 2px;">Для создания нового пароля, нажмите на кнопку ниже:</div> 
                     <div style="display: flex; flex-direction: column; align-items: center;">    
-                        <a href="%s" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
+                        <a href="__LINK__" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
                         Сбросить пароль
                         </a>
                     </div>
                     <p style=" text-align: center; color: #888; font-size: 12px;">Ссылка действительна в течение 15 минут.</p>
                 </div>
-                """.formatted(resetLink);
+                """.replace("__LINK__", resetLink);
 
             helper.setText(htmlContent, true);
             mailSender.send(message);
@@ -112,14 +112,14 @@ public class EmailService {
                         <div style="margin: 2px;">Если вы не запрашивали это письмо, просто проигнорируйте его.</div>
                         <div style="margin: 2px;">Для подтверждения email, нажмите на кнопку ниже:</div> 
                         <div style="display: flex; flex-direction: column; align-items: center;">
-                        <a href="%s" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
+                        <a href="__LINK__" style=" width: 150px; margin-top: 20px; padding: 10px 20px; text-align: center; background-color:  black; color: white; text-decoration: none; border-radius: 5px;">
                             Подтвердить email
                         </a>
                         </div>
                         <p style=" text-align: center; color: #888; font-size: 12px;">Ссылка действительна в течение 24 часов. </p>
                     </div>
-                    """.formatted(verificationLink);
-            helper.setText(htmlContent);
+                    """.replace("__LINK__", verificationLink);
+            helper.setText(htmlContent, true);
             mailSender.send(message);
 
             log.info("Verification email send to {}", toEmail);

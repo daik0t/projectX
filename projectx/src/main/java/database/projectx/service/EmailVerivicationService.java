@@ -76,6 +76,7 @@ public class EmailVerivicationService {
         userEmailsRepository.save(userEmails);
     }
 
+    @Transactional 
     public void sendVerificationEmail(Long userId){
         UserEmails userEmails = userEmailsRepository.findByUserId(userId).orElseThrow(() -> new ResourceNotFoundException("Email не привязан к аккаунту"));
 
