@@ -52,8 +52,7 @@ export const server = setupServer(
     http.post('http://localhost/api/auth/reset-password', () =>
         HttpResponse.json({ message: 'Пароль изменён' })
     ),
-<<<<<<< HEAD
-=======
+
     http.post('http://localhost/api/auth/send-verification', () =>
         HttpResponse.json({ message: 'Письмо для подтверждения отправлено' })
     ),
@@ -70,7 +69,6 @@ export const server = setupServer(
             message: `Письмо для подтверждения отправлено на ${body.email}`,
         });
     }),
->>>>>>> develop
     http.post('http://localhost/api/tags', async ({ request }) => {
         const body = await request.json();
         return HttpResponse.json({ id: 4, name: body.name }, { status: 201 });
