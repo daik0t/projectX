@@ -11,3 +11,7 @@ docker compose up --build
 ```
 docker exec -it projectx_db psql -U postgres projectx
 ```
+
+## CI
+
+Запускается при push в `main`, на pull request, при тегах `v*` и вручную.
