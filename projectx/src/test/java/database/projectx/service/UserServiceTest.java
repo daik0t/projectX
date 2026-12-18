@@ -4,7 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -14,26 +19,34 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import database.projectx.dto.UserResponse;
+import database.projectx.exception.BadRequestException;
+import database.projectx.exception.DuplicateResourceException;
 import database.projectx.exception.BadRequestException;
 import database.projectx.exception.DuplicateResourceException;
 import database.projectx.model.User;
 import database.projectx.model.UserEmails;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
+import database.projectx.repository.VerificationTokenRepository;
 import database.projectx.security.CustomUserDetails;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
+
+    private static final String FRONTEND_URL = "http://localhost:5173";
 
     private static final String FRONTEND_URL = "http://localhost:5173";
 
@@ -43,6 +56,11 @@ class UserServiceTest {
     @Mock private EmailService emailService;
 
     @InjectMocks private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(userService, "frontendUrl", FRONTEND_URL);
+    }
 
     @BeforeEach
     void setUp() {

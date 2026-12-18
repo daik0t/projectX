@@ -23,6 +23,7 @@ public class OpenApiConfig {
 
     private static final List<String> TAG_ORDER = List.of(
             "Аутентификация",
+            "Подтверждение email",
             "Восстановление пароля",
             "Пользователи",
             "Видео",
@@ -75,6 +76,8 @@ public class OpenApiConfig {
                 .tags(List.of(
                         new Tag().name("Аутентификация")
                                 .description("Регистрация и вход по email и паролю"),
+                        new Tag().name("Подтверждение email")
+                                .description("Отправка письма и подтверждение email"),
                         new Tag().name("Восстановление пароля")
                                 .description("Запрос ссылки на сброс и установка нового пароля"),
                         new Tag().name("Пользователи")
