@@ -6,7 +6,7 @@ import database.projectx.exception.BadRequestException;
 import database.projectx.exception.ResourceNotFoundException;
 import database.projectx.model.User;
 import database.projectx.security.CustomUserDetails;
-import database.projectx.service.EmailVerivicationService;
+import database.projectx.service.EmailVerificationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,7 +35,7 @@ class VerificationEmailControllerTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @MockitoBean
-    private EmailVerivicationService emailVerivicationService;
+    private EmailVerificationService emailVerificationService;
 
     private CustomUserDetails principal() {
         User user = new User();
@@ -52,7 +52,7 @@ class VerificationEmailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Письмо для подтверждения отправлено"));
 
-        verify(emailVerivicationService).sendVerificationEmail(1L);
+        verify(emailVerificationService).sendVerificationEmail(1L);
     }
 
     @Test
@@ -60,13 +60,13 @@ class VerificationEmailControllerTest {
         mockMvc.perform(post("/api/auth/send-verification"))
                 .andExpect(status().isUnauthorized());
 
-        verify(emailVerivicationService, never()).sendVerificationEmail(anyLong());
+        verify(emailVerificationService, never()).sendVerificationEmail(anyLong());
     }
 
     @Test
     void sendVerificationEmail_whenEmailAlreadyVerified_shouldReturn400() throws Exception {
         doThrow(new BadRequestException("Email уже подтвержден"))
-                .when(emailVerivicationService).sendVerificationEmail(1L);
+                .when(emailVerificationService).sendVerificationEmail(1L);
 
         mockMvc.perform(post("/api/auth/send-verification").with(user(principal())))
                 .andExpect(status().isBadRequest())
@@ -76,7 +76,7 @@ class VerificationEmailControllerTest {
     @Test
     void sendVerificationEmail_whenEmailNotAttached_shouldReturn404() throws Exception {
         doThrow(new ResourceNotFoundException("Email не привязан к аккаунту"))
-                .when(emailVerivicationService).sendVerificationEmail(1L);
+                .when(emailVerificationService).sendVerificationEmail(1L);
 
         mockMvc.perform(post("/api/auth/send-verification").with(user(principal())))
                 .andExpect(status().isNotFound())
@@ -95,7 +95,7 @@ class VerificationEmailControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Email успешно подтвержден"));
 
-        verify(emailVerivicationService).verifyEmail("raw-token");
+        verify(emailVerificationService).verifyEmail("raw-token");
     }
 
     @Test
@@ -106,18 +106,18 @@ class VerificationEmailControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.token").value("token обязателен"));
 
-        verify(emailVerivicationService, never()).verifyEmail(anyString());
+        verify(emailVerificationService, never()).verifyEmail(anyString());
     }
 
     @Test
     void verifyEmail_whenTokenInvalid_shouldReturn400() throws Exception {
-        doThrow(new BadRequestException("Недействительная ссылка"))
-                .when(emailVerivicationService).verifyEmail("bad-token");
+        doThrow(new BadRequestException("Недействительная или просроченная ссылка"))
+                .when(emailVerificationService).verifyEmail("bad-token");
 
         mockMvc.perform(post("/api/auth/verify-email")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"bad-token\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Недействительная ссылка"));
+                .andExpect(jsonPath("$.message").value("Недействительная или просроченная ссылка"));
     }
 }

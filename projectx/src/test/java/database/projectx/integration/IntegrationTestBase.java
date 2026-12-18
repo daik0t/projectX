@@ -23,9 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,10 +37,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -65,7 +60,6 @@ import database.projectx.repository.PasswordCredentialsRepository;
 import database.projectx.repository.TagsRepository;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
-import database.projectx.repository.VerificationTokenRepository;
 import database.projectx.repository.VideoTagRepository;
 import database.projectx.repository.VideosRepository;
 import database.projectx.security.CustomUserDetails;
