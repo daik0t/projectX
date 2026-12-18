@@ -3,7 +3,7 @@ package database.projectx.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
 
@@ -14,26 +14,24 @@ import org.springframework.transaction.annotation.Transactional;
 import database.projectx.exception.BadRequestException;
 import database.projectx.exception.ResourceNotFoundException;
 import database.projectx.model.UserEmails;
-import database.projectx.model.VerificationToken;
 import database.projectx.repository.UserEmailsRepository;
-import database.projectx.repository.VerificationTokenRepository;
 
 @Service 
-public class EmailVerivicationService {
-
-    private static final long TTL_HOURS = 24;
+public class EmailVerificationService {
+    private final EmailService emailService;
+    private static final String PREFIX = "email_verify";
+    private static final Duration TTL = Duration.ofHours(24);
     private static final SecureRandom RANDOM = new SecureRandom();
-
+    
     @Value ("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
     
-    private final VerificationTokenRepository tokenRepository;
-    private final EmailService emailService;
+    private final TokenStorageService tokenStorageService;
     private final UserEmailsRepository userEmailsRepository;
 
-    public EmailVerivicationService (VerificationTokenRepository tokenRepository, UserEmailsRepository userEmailsRepository, EmailService emailService){
-        this.tokenRepository = tokenRepository;
+    public EmailVerificationService (UserEmailsRepository userEmailsRepository, TokenStorageService tokenStorageService, EmailService emailService){
         this.userEmailsRepository = userEmailsRepository;
+        this.tokenStorageService = tokenStorageService;
         this.emailService = emailService;
     }
 
@@ -43,35 +41,22 @@ public class EmailVerivicationService {
         RANDOM.nextBytes(bytes);
         String rawTaken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
-        VerificationToken token = new VerificationToken();
-        token.setUserEmail(userEmails);
-        token.setTokenHash(sha256Hex(rawTaken));
-        token.setExpiresAt(LocalDateTime.now().plusHours(TTL_HOURS));
-        tokenRepository.save(token);
-
+        tokenStorageService.saveForOwner(PREFIX, sha256Hex(rawTaken), userEmails.getId().toString(), TTL);
         return rawTaken;
     }
 
     @Transactional 
     public void verifyEmail(String rawToken) {
-        String hash = sha256Hex(rawToken);
-
-        VerificationToken token = tokenRepository.findByTokenHash(hash).orElseThrow(() -> new BadRequestException("Недействительная ссылка"));
-
-        if (token.getUsedAt() != null) {
-            throw new BadRequestException("Email уже был подтвержден");
+        String idStr = tokenStorageService.consume(PREFIX, sha256Hex(rawToken));
+        if (idStr == null) {
+            throw new BadRequestException("Недействительная или просроченная ссылка");
         }
 
-        if (token.getExpiresAt().isBefore(LocalDateTime.now())){
-            throw new BadRequestException("Срок действия ссылки истек");
-        }
+        UserEmails userEmails = userEmailsRepository.findById(Long.parseLong(idStr)).orElseThrow(() -> new BadRequestException("Email не найден"));
 
-        int affected = tokenRepository.markUsed(hash, LocalDateTime.now());
-        if (affected == 0) {
-            throw new BadRequestException("Ссылка была уже использована");
+        if (Boolean.TRUE.equals(userEmails.getIsVerified())) {
+            throw new BadRequestException("Email уже подтвержден");
         }
-
-        UserEmails userEmails = token.getUserEmail();
         userEmails.setIsVerified(true);
         userEmailsRepository.save(userEmails);
     }
@@ -84,11 +69,8 @@ public class EmailVerivicationService {
             throw new BadRequestException("Email уже подтвержден");
         }
 
-        tokenRepository.deleteByUserEmail(userEmails);
-
         String rawToken = createVerificationToken(userEmails);
         String link = frontendUrl + "/verify-email?token=" + rawToken;
-
         emailService.sendVerificationEmail(userEmails.getEmail(), link);
     }
 

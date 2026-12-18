@@ -74,7 +74,7 @@ class RateLimitIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(jsonPost("/api/auth/forgot-password", invalidBody, clientIp))
                 .andExpect(status().isTooManyRequests());
 
-        assertThat(passwordResetTokenRepository.count()).isZero();
+        assertThat(redisEntryCount("pwd_reset:")).isZero();
     }
 
     @Test
@@ -106,29 +106,30 @@ class RateLimitIntegrationTest extends IntegrationTestBase {
     }
 
     /**
-     * Фиксирует текущее поведение: в RateLimitFilter заголовок клиента читается как
-     * "X-Forwwrded-For" (опечатка), поэтому стандартный X-Forwarded-For игнорируется
-     * и лимит всегда считается по remoteAddr. За прокси это значит, что все клиенты
-     * делят один бакет.
-     *
-     * <p>BUG: при исправлении заголовка тест должен упасть — тогда его нужно
-     * переписать на проверку X-Forwarded-For.</p>
+     * RateLimitFilter читает X-Forwarded-For и использует его как ключ бакета,
+     * поэтому разные значения заголовка получают независимые лимиты.
      */
     @Test
-    void forwardedForHeaderIsIgnoredBecauseOfTypo_currentBehavior() throws Exception {
+    void forwardedForHeaderShouldBeUsedForRateLimitBuckets() throws Exception {
         String clientIp = nextIp();
+        String forwardedFor = "203.0.113.10";
         Map<String, Object> credentials = Map.of("email", UNKNOWN_EMAIL, "password", "wrong-password");
 
         for (int attempt = 1; attempt <= 5; attempt++) {
             mockMvc.perform(jsonPost("/api/auth/login", credentials, clientIp)
-                            .header("X-Forwarded-For", "203.0.113." + attempt))
+                            .header("X-Forwarded-For", forwardedFor))
                     .andExpect(status().isUnauthorized());
         }
 
-        // Несмотря на новый X-Forwarded-For, бакет тот же — remoteAddr не менялся.
+        // Шестой запрос с тем же X-Forwarded-For упирается в лимит.
         mockMvc.perform(jsonPost("/api/auth/login", credentials, clientIp)
-                        .header("X-Forwarded-For", "203.0.113.99"))
+                        .header("X-Forwarded-For", forwardedFor))
                 .andExpect(status().isTooManyRequests());
+
+        // Другой X-Forwarded-For с того же remoteAddr — отдельный бакет.
+        mockMvc.perform(jsonPost("/api/auth/login", credentials, clientIp)
+                        .header("X-Forwarded-For", "203.0.113.11"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

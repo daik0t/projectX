@@ -1,9 +1,10 @@
 package database.projectx.service;
 
+import database.projectx.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
 
@@ -11,19 +12,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import database.projectx.exception.BadRequestException;
-import database.projectx.model.PasswordResetTokens;
 import database.projectx.model.User;
-import database.projectx.repository.PasswordResetTokenRepository;
 
 @Service 
 public class PasswordResetService {
-    private static final long TTL_MINUTES = 15;
+    private static final String PREFIX = "pwd_reset";
+    private static final Duration TTL = Duration.ofMinutes(15);
     private static  final SecureRandom RANDOM = new SecureRandom();
+    
+    private final UserRepository userRepository;
+    private final TokenStorageService tokenStorageService;
 
-    private final PasswordResetTokenRepository tokenRepository;
-
-    public PasswordResetService(PasswordResetTokenRepository tokenRepository) {
-        this.tokenRepository = tokenRepository;
+    public PasswordResetService(TokenStorageService tokenStorageService, UserRepository userRepository) {
+        this.tokenStorageService = tokenStorageService;
+        this.userRepository = userRepository;
     }
 
     @Transactional 
@@ -32,35 +34,18 @@ public class PasswordResetService {
         RANDOM.nextBytes(bytes);
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
-        PasswordResetTokens token = new PasswordResetTokens();
-        token.setUser(user);
-        token.setTokenHash(sha256Hex(rawToken));
-        token.setExpiresAt(LocalDateTime.now().plusMinutes(TTL_MINUTES));
-        tokenRepository.save(token);
+        tokenStorageService.saveForOwner(PREFIX, sha256Hex(rawToken), user.getId().toString(), TTL);
 
         return rawToken;
     }
     
-    @Transactional 
+    @Transactional(readOnly = true)
     public User validAndConsumeToken (String rawToken){
-        String hash = sha256Hex(rawToken);
-
-        PasswordResetTokens token = tokenRepository.findByTokenHash(hash)
-            .orElseThrow(() -> new BadRequestException("Недействительная или просроченная ссылка"));
-
-        if(token.getUsedAt() != null) {
-            throw new BadRequestException("Ссылка уже использована");
+        String userIdStr = tokenStorageService.consume(PREFIX, sha256Hex(rawToken));
+        if (userIdStr == null) {
+            throw new BadRequestException("Недействительная или просроченная ссылка");
         }
-        if(token.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new BadRequestException("Срок действия сслыки истек");
-        }
-
-        int affected = tokenRepository.markUsed(hash, LocalDateTime.now());
-        if(affected == 0) {
-            throw new BadRequestException("Ссылка уже была использована");
-        }
-
-        return token.getUser();
+        return userRepository.findById(Long.parseLong(userIdStr)).orElseThrow(() -> new BadRequestException("Пользователь не найден"));
     }
 
     private static String sha256Hex(String input){

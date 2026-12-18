@@ -1,5 +1,10 @@
 package database.projectx.integration;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,16 +13,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.support.NoOpCacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.MediaType;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -35,7 +57,6 @@ import database.projectx.model.VideoTag;
 import database.projectx.model.Videos;
 import database.projectx.repository.OAuthAccountsRepository;
 import database.projectx.repository.PasswordCredentialsRepository;
-import database.projectx.repository.PasswordResetTokenRepository;
 import database.projectx.repository.TagsRepository;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
@@ -59,6 +80,7 @@ import database.projectx.service.PasswordResetService;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(IntegrationTestBase.TestCacheConfig.class)
 public abstract class IntegrationTestBase {
 
     protected static final String RAW_PASSWORD = "password123";
@@ -103,8 +125,24 @@ public abstract class IntegrationTestBase {
     @Autowired
     protected OAuthAccountsRepository oauthAccountsRepository;
 
-    @Autowired
-    protected PasswordResetTokenRepository passwordResetTokenRepository;
+    /**
+     * В интеграционных тестах не должно быть реальных SMTP-вызовов:
+     * заглушка JavaMailSender принимает письма, а createMimeMessage возвращает
+     * настоящий MimeMessage, чтобы EmailService мог заполнить его.
+     */
+    @MockitoBean
+    protected JavaMailSender mailSender;
+
+    /**
+     * Redis в тестах подменяется stateful-моком: токены хранятся в памяти,
+     * а TTL учитывается при чтении/удалении.
+     */
+    @MockitoBean
+    protected StringRedisTemplate stringRedisTemplate;
+
+    protected ValueOperations<String, String> valueOperations;
+
+    protected final Map<String, RedisEntry> redisEntries = new ConcurrentHashMap<>();
 
     @Autowired
     protected TagsRepository tagsRepository;
@@ -121,14 +159,76 @@ public abstract class IntegrationTestBase {
      */
     @BeforeEach
     void cleanDatabase() {
+        setUpInMemoryRedis();
+        when(mailSender.createMimeMessage()).thenAnswer(invocation ->
+                new MimeMessage(Session.getInstance(new Properties())));
+
         videoTagRepository.deleteAll();
         videosRepository.deleteAll();
         tagsRepository.deleteAll();
-        passwordResetTokenRepository.deleteAll();
         oauthAccountsRepository.deleteAll();
         passwordCredentialsRepository.deleteAll();
         userEmailsRepository.deleteAll();
         userRepository.deleteAll();
+    }
+
+    private void setUpInMemoryRedis() {
+        redisEntries.clear();
+        valueOperations = mock(ValueOperations.class);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+
+        when(valueOperations.get(any())).thenAnswer(invocation ->
+                readRedisEntry(invocation.getArgument(0)));
+
+        when(valueOperations.getAndDelete(anyString())).thenAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            RedisEntry entry = redisEntries.remove(key);
+            if (entry == null) {
+                return null;
+            }
+            if (entry.expiresAt() != null && !Instant.now().isBefore(entry.expiresAt())) {
+                return null;
+            }
+            return entry.value();
+        });
+
+        doAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            String value = invocation.getArgument(1);
+            Duration ttl = invocation.getArgument(2);
+            redisEntries.put(key, new RedisEntry(value, ttl == null ? null : Instant.now().plus(ttl)));
+            return null;
+        }).when(valueOperations).set(anyString(), anyString(), any(Duration.class));
+
+        when(stringRedisTemplate.delete(anyString())).thenAnswer(invocation ->
+                redisEntries.remove(invocation.getArgument(0)) != null);
+    }
+
+    private String readRedisEntry(String key) {
+        RedisEntry entry = redisEntries.get(key);
+        if (entry == null) {
+            return null;
+        }
+        if (entry.expiresAt() != null && !Instant.now().isBefore(entry.expiresAt())) {
+            redisEntries.remove(key);
+            return null;
+        }
+        return entry.value();
+    }
+
+    protected RedisEntry redisEntry(String key) {
+        return redisEntries.get(key);
+    }
+
+    protected long redisEntryCount(String keyPrefix) {
+        return redisEntries.keySet().stream().filter(key -> key.startsWith(keyPrefix)).count();
+    }
+
+    protected void putRedisEntry(String key, String value, Duration ttl) {
+        redisEntries.put(key, new RedisEntry(value, ttl == null ? null : Instant.now().plus(ttl)));
+    }
+
+    protected record RedisEntry(String value, Instant expiresAt) {
     }
 
     // ---------------------------------------------------------------------
@@ -310,6 +410,16 @@ public abstract class IntegrationTestBase {
             return objectMapper.readTree(bodyOf(result));
         } catch (JsonProcessingException ex) {
             throw new UncheckedIOException(ex);
+        }
+    }
+
+    @TestConfiguration
+    static class TestCacheConfig {
+
+        @Bean
+        @Primary
+        CacheManager testCacheManager() {
+            return new NoOpCacheManager();
         }
     }
 }

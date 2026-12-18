@@ -1,24 +1,31 @@
 package database.projectx.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import jakarta.mail.Multipart;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.MvcResult;
 
-
 import database.projectx.model.PasswordCredentials;
-import database.projectx.model.PasswordResetTokens;
 import database.projectx.model.User;
 
 /**
@@ -26,6 +33,8 @@ import database.projectx.model.User;
  * /api/auth/reset-password, включая TTL, одноразовость токена и вход новым паролем.
  */
 class PasswordResetApiIntegrationTest extends IntegrationTestBase {
+
+    private static final Pattern RESET_LINK_TOKEN = Pattern.compile("/reset-password\\?token=([A-Za-z0-9_-]+)");
 
     private User user;
     private String email;
@@ -49,15 +58,24 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
 
         assertThat(json(result).path("message").asText()).isNotBlank();
 
-        List<PasswordResetTokens> tokens = passwordResetTokenRepository.findAll();
-        assertThat(tokens).hasSize(1);
+        String rawToken = extractResetTokenFromSentEmail();
+        String hash = sha256Hex(rawToken);
+        String tokenKey = "pwd_reset:token:" + hash;
+        String ownerKey = "pwd_reset:owner:" + user.getId();
 
-        PasswordResetTokens token = tokens.get(0);
-        assertThat(token.getTokenHash()).hasSize(64).matches("[0-9a-f]+");
-        assertThat(token.getUsedAt()).isNull();
-        assertThat(token.getExpiresAt())
-                .isAfter(LocalDateTime.now().plusMinutes(10))
-                .isBefore(LocalDateTime.now().plusMinutes(20));
+        assertThat(hash).matches("[0-9a-f]+").hasSize(64);
+
+        RedisEntry tokenEntry = redisEntry(tokenKey);
+        assertThat(tokenEntry).isNotNull();
+        assertThat(tokenEntry.value()).isEqualTo(user.getId().toString());
+        assertThat(tokenEntry.expiresAt())
+                .isAfter(Instant.now().plus(Duration.ofMinutes(10)))
+                .isBefore(Instant.now().plus(Duration.ofMinutes(20)));
+
+        RedisEntry ownerEntry = redisEntry(ownerKey);
+        assertThat(ownerEntry).isNotNull();
+        assertThat(ownerEntry.value()).isEqualTo(hash);
+        assertThat(redisEntryCount("pwd_reset:")).isEqualTo(2);
     }
 
     @Test
@@ -67,8 +85,11 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
                 .andReturn();
 
         String body = bodyOf(result);
-        PasswordResetTokens token = passwordResetTokenRepository.findAll().get(0);
-        assertThat(body).doesNotContain(token.getTokenHash());
+        String rawToken = extractResetTokenFromSentEmail();
+        String hash = sha256Hex(rawToken);
+
+        assertThat(body).doesNotContain(rawToken);
+        assertThat(body).doesNotContain(hash);
         assertThat(body).doesNotContain("token=");
     }
 
@@ -86,7 +107,7 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
         // Ответы неотличимы — защиты от перебора email нет.
         assertThat(json(unknown).path("message").asText())
                 .isEqualTo(json(known).path("message").asText());
-        assertThat(passwordResetTokenRepository.count()).isEqualTo(1);
+        assertThat(redisEntryCount("pwd_reset:token:")).isEqualTo(1);
     }
 
     @Test
@@ -95,7 +116,8 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.email").exists());
 
-        assertThat(passwordResetTokenRepository.count()).isZero();
+        assertThat(redisEntryCount("pwd_reset:")).isZero();
+        verify(mailSender, never()).send(any(MimeMessage.class));
     }
 
     // ------------------------------------------------------------------
@@ -116,9 +138,8 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
         assertThat(passwordEncoder.matches(NEW_PASSWORD, credentials.getPasswordHash())).isTrue();
         assertThat(passwordEncoder.matches(RAW_PASSWORD, credentials.getPasswordHash())).isFalse();
 
-        PasswordResetTokens token = passwordResetTokenRepository
-                .findByTokenHash(sha256Hex(rawToken)).orElseThrow();
-        assertThat(token.getUsedAt()).isNotNull();
+        assertThat(redisEntry("pwd_reset:token:" + sha256Hex(rawToken))).isNull();
+        assertThat(redisEntry("pwd_reset:owner:" + user.getId())).isNull();
 
         // Старый пароль больше не работает.
         mockMvc.perform(jsonPost("/api/auth/login", Map.of("email", email, "password", RAW_PASSWORD)))
@@ -155,7 +176,7 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(jsonPost("/api/auth/reset-password",
                         Map.of("token", rawToken, "newPassword", "anotherpassword789")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("использована")));
+                .andExpect(jsonPath("$.message").value("Недействительная или просроченная ссылка"));
 
         // Пароль остался тем, что был установлен первым сбросом.
         PasswordCredentials credentials =
@@ -166,16 +187,14 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
     @Test
     void resetPassword_withExpiredToken_shouldReturn400AndKeepPassword() throws Exception {
         String rawToken = "expired-" + uniqueName("token");
-        PasswordResetTokens expired = new PasswordResetTokens();
-        expired.setUser(user);
-        expired.setTokenHash(sha256Hex(rawToken));
-        expired.setExpiresAt(LocalDateTime.now().minusMinutes(1));
-        passwordResetTokenRepository.save(expired);
+        String hash = sha256Hex(rawToken);
+        putRedisEntry("pwd_reset:token:" + hash, user.getId().toString(), Duration.ofSeconds(-1));
+        putRedisEntry("pwd_reset:owner:" + user.getId(), hash, Duration.ofSeconds(-1));
 
         mockMvc.perform(jsonPost("/api/auth/reset-password",
                         Map.of("token", rawToken, "newPassword", NEW_PASSWORD)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("истек")));
+                .andExpect(jsonPath("$.message").value("Недействительная или просроченная ссылка"));
 
         PasswordCredentials credentials =
                 passwordCredentialsRepository.findByUserId(user.getId()).orElseThrow();
@@ -191,9 +210,7 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.newPassword").exists());
 
-        PasswordResetTokens token = passwordResetTokenRepository
-                .findByTokenHash(sha256Hex(rawToken)).orElseThrow();
-        assertThat(token.getUsedAt()).isNull();
+        assertThat(redisEntry("pwd_reset:token:" + sha256Hex(rawToken))).isNotNull();
         assertThat(passwordEncoder.matches(RAW_PASSWORD,
                 passwordCredentialsRepository.findByUserId(user.getId()).orElseThrow().getPasswordHash()))
                 .isTrue();
@@ -235,6 +252,27 @@ class PasswordResetApiIntegrationTest extends IntegrationTestBase {
     }
 
     // ------------------------------------------------------------------
+
+    private String extractResetTokenFromSentEmail() throws Exception {
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, atLeastOnce()).send(captor.capture());
+        MimeMessage message = captor.getAllValues().get(captor.getAllValues().size() - 1);
+        String content = contentOf(message.getContent());
+        Matcher matcher = RESET_LINK_TOKEN.matcher(content);
+        assertThat(matcher.find()).as("reset link in email body: %s", content).isTrue();
+        return matcher.group(1);
+    }
+
+    private static String contentOf(Object content) throws Exception {
+        if (content instanceof Multipart multipart) {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < multipart.getCount(); i++) {
+                builder.append(contentOf(multipart.getBodyPart(i).getContent()));
+            }
+            return builder.toString();
+        }
+        return String.valueOf(content);
+    }
 
     private static String sha256Hex(String input) {
         try {

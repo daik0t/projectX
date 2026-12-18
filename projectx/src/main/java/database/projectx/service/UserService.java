@@ -8,7 +8,6 @@ import database.projectx.model.User;
 import database.projectx.model.UserEmails;
 import database.projectx.repository.UserEmailsRepository;
 import database.projectx.repository.UserRepository;
-import database.projectx.repository.VerificationTokenRepository;
 import database.projectx.security.CustomUserDetails;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -22,9 +21,8 @@ import java.util.List;
 public class UserService {
     private final EmailService emailService;
 
-    private final EmailVerivicationService emailVerivicationService;
+    private final EmailVerificationService emailVerificationService;
 
-    private final VerificationTokenRepository verificationTokenRepository;
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -34,12 +32,11 @@ public class UserService {
 
     public UserService(
         UserRepository userRepository,
-        UserEmailsRepository userEmailsRepository, VerificationTokenRepository verificationTokenRepository, EmailVerivicationService emailVerivicationService, EmailService emailService
+        UserEmailsRepository userEmailsRepository, EmailVerificationService emailVerivicationService, EmailService emailService
     ){
         this.userRepository = userRepository;
         this.userEmailsRepository = userEmailsRepository;
-        this.verificationTokenRepository = verificationTokenRepository;
-        this.emailVerivicationService = emailVerivicationService;
+        this.emailVerificationService = emailVerivicationService;
         this.emailService = emailService;
     }
 
@@ -86,8 +83,7 @@ public class UserService {
         userEmails.setIsVerified(false);
         userEmailsRepository.save(userEmails);
 
-        verificationTokenRepository.deleteByUserEmail(userEmails);
-        String rawToken = emailVerivicationService.createVerificationToken(userEmails);
+        String rawToken = emailVerificationService.createVerificationToken(userEmails);
 
         String link = frontendUrl + "/verify?token=" + rawToken;
         emailService.sendVerificationEmail(newEmail, link);

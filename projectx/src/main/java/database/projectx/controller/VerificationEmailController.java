@@ -2,7 +2,7 @@ package database.projectx.controller;
 
 import database.projectx.dto.VerifyEmailRequest;
 import database.projectx.security.CustomUserDetails;
-import database.projectx.service.EmailVerivicationService;
+import database.projectx.service.EmailVerificationService;
 import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,22 +19,22 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RestController 
 @RequestMapping("/api/auth")
 public class VerificationEmailController {
-    private final EmailVerivicationService emailVerivicationService;
+    private final EmailVerificationService emailVerificationService;
 
-    VerificationEmailController(EmailVerivicationService emailVerivicationService) {
-        this.emailVerivicationService = emailVerivicationService;
+    VerificationEmailController(EmailVerificationService emailVerivicationService) {
+        this.emailVerificationService = emailVerivicationService;
     }
 
     @PostMapping("/send-verification")
     public ResponseEntity<Map<String, String>> sendVerificationEmail(@AuthenticationPrincipal CustomUserDetails principal) {
-        emailVerivicationService.sendVerificationEmail(principal.getId());
+        emailVerificationService.sendVerificationEmail(principal.getId());
         
         return ResponseEntity.ok(Map.of("message", "Письмо для подтверждения отправлено"));
     }
 
     @PostMapping("/verify-email")
     public ResponseEntity<Map<String, String>> verifyEmail(@Valid @RequestBody VerifyEmailRequest request){
-        emailVerivicationService.verifyEmail(request.token());
+        emailVerificationService.verifyEmail(request.token());
         return ResponseEntity.ok(Map.of("message", "Email успешно подтвержден"));
     }
     

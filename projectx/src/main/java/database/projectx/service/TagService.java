@@ -1,12 +1,14 @@
 package database.projectx.service;
 
 import database.projectx.repository.UserRepository;
-import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import database.projectx.dto.TagDto;
 import database.projectx.exception.ResourceNotFoundException;
@@ -23,10 +25,13 @@ public class TagService {
         this.userRepository = userRepository;
     }
 
+    @Cacheable(value = "tags", key = "#userId") 
+    @Transactional(readOnly = true)
     public List<TagDto> getAvailableTags(Long userId){
         return tagsRepository.findUserAndGlobalTags(userId).stream().map(TagDto::from).toList();
     }
- 
+    
+    @CacheEvict(value = "tags", key = "#userId")
     @Transactional 
     public TagResult createOrGetTag(Long userId, String rawName) {
         String name = rawName.trim();
@@ -45,6 +50,8 @@ public class TagService {
         return new TagResult(TagDto.from(tag), true);
     }
 
+    @CacheEvict(value = "tags", key = "#userId")
+    @Transactional
     public void deleteTag(Long userId, Long tagId) {
         Tags tag = tagsRepository.findByIdAndUserId(tagId, userId).orElseThrow(() -> new ResourceNotFoundException("Тег не найден " + tagId));
 
