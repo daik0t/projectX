@@ -18,6 +18,8 @@
 
     .center-main-page {
         grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        align-content: start;
     }
 
     .sidebar-tags {
