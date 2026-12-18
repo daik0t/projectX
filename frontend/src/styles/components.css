@@ -234,6 +234,7 @@ color: var(--text);
     text-overflow: ellipsis;
     color: inherit;
     font-size: 14px;
+    line-height: 18px;
 }
 
 /**action window*/
